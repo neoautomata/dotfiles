@@ -57,6 +57,27 @@ Install these tools before bootstrapping:
 
 ## Bootstrap a New Machine
 
+1. Install `git` and Go (`golang`).
+   The bootstrap process requires both tools.
+
+   - **Debian / Ubuntu:**
+
+     ```sh
+     sudo apt-get update && sudo apt-get install -y git golang
+     ```
+
+   - **Fedora:**
+
+     ```sh
+     sudo dnf install -y git golang
+     ```
+
+   - **macOS (Homebrew):**
+
+     ```sh
+     brew install git go
+     ```
+
 1. Install `chezmoi` and initialize this repository:
 
    ```sh
