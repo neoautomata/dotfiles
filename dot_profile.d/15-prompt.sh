@@ -203,12 +203,17 @@ function prompt_command_func() {
   history -r
 
   # Build powerline segments for remote status, user, and host.
+  local uid user_bg="green"
+  uid="$(id -u)"
+  if [[ "$uid" == "0" ]]; then
+    user_bg="red"
+  fi
   prompt_powerline=()
   if [[ -n "${SSH_CLIENT:-}" ]]; then
     prompt_powerline+=("white" "blue" " \u260E  ")
   fi
   prompt_powerline+=(
-    "black" "green" " $(id -nu)"
+    "black" "$user_bg" " $(id -nu)"
     "black" "yellow" "$(hostname -s) "
   )
 
@@ -250,7 +255,7 @@ function prompt_command_func() {
   powerline "${prompt_powerline[i]}" "${prompt_powerline[i + 1]}" "default" "${prompt_powerline[i + 2]}"
   echo
 
-  if [[ "$(id -u)" -eq 0 ]]; then
+  if [[ "$uid" == "0" ]]; then
     PS1="# "
   else
     PS1="$ "

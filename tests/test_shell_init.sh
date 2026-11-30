@@ -164,4 +164,45 @@ env -i PATH="/usr/bin" bash -i -u -c 'unset HOME; . "$1"' -- "$REPO_ROOT/dot_pro
 out="$(env -i PATH="/usr/bin" bash -u -c 'unset HOME; . "$1"; printf "%s" "$PATH"' -- "$REPO_ROOT/dot_bashrc")"
 assert_eq "$out" "/usr/bin" "dot_bashrc handles unset HOME under set -u"
 
+# 16. Verify prompt username segment uses green background for non-root and red background for root.
+out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
+  . "$1"
+  . "$2"
+  trap - DEBUG
+  id() { [ "$1" = "-u" ] && printf "1000\n" || printf "alice\n"; }
+  prompt_command_func >/dev/null
+  printf "%s|%s|%s|%s" "${prompt_powerline[0]}" "${prompt_powerline[1]}" "${prompt_powerline[2]}" "$PS1"
+' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
+assert_eq "$out" "black|green| alice|\$ " "non-root prompt uses black on green for username"
+
+out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
+  . "$1"
+  . "$2"
+  trap - DEBUG
+  id() { [ "$1" = "-u" ] && printf "0\n" || printf "root\n"; }
+  prompt_command_func >/dev/null
+  printf "%s|%s|%s|%s" "${prompt_powerline[0]}" "${prompt_powerline[1]}" "${prompt_powerline[2]}" "$PS1"
+' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
+assert_eq "$out" "black|red| root|# " "root prompt uses black on red for username"
+
+out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 SSH_CLIENT="127.0.0.1 12345 22" bash -c '
+  . "$1"
+  . "$2"
+  trap - DEBUG
+  id() { [ "$1" = "-u" ] && printf "0\n" || printf "root\n"; }
+  prompt_command_func >/dev/null
+  printf "%s|%s|%s|%s|%s|%s" "${prompt_powerline[0]}" "${prompt_powerline[1]}" "${prompt_powerline[3]}" "${prompt_powerline[4]}" "${prompt_powerline[5]}" "$PS1"
+' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
+assert_eq "$out" "white|blue|black|red| root|# " "root SSH prompt keeps blue SSH segment and red username segment"
+
+out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
+  . "$1"
+  . "$2"
+  trap - DEBUG
+  id() { [ "$1" = "-u" ] && return 1 || printf "unknown\n"; }
+  prompt_command_func >/dev/null
+  printf "%s|%s|%s" "${prompt_powerline[0]}" "${prompt_powerline[1]}" "$PS1"
+' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
+assert_eq "$out" "black|green|\$ " "empty UID does not trigger root prompt styling"
+
 printf 'All shell initialization tests passed.\n'
