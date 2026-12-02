@@ -160,10 +160,25 @@ cmdTitle() {
 }
 title_functions+=(cmdTitle)
 
+# Return the ANSI color sequence for the timeline bar.
+function timelineColor() {
+  local uid
+  if (( $# > 0 )); then
+    uid="$1"
+  else
+    uid="$(id -u)"
+  fi
+  if [[ "$uid" == "0" ]]; then
+    printf '\033[38;5;131m'
+  else
+    printf '\033[38;5;244m'
+  fi
+}
+
 # Print a timeline before running a command.
 inPreExec=1 # Suppress preexec until the first prompt finishes.
 preExecTime="" # Epoch milliseconds recorded before a command runs.
-preexec() { echo -e "\033[38;5;244m$(timeLine)$(fmtTxt reset)"; }
+preexec() { printf '%s%s%s\n' "$(timelineColor)" "$(timeLine)" "$(fmtTxt reset)"; }
 preexec_invoke_exec() {
   # Skip during completion, prompt rendering, or internal hooks.
   [[ -n "${COMP_LINE:-}" ]] && return
@@ -188,11 +203,12 @@ prompt_dir=""
 escaped_home="${HOME//\//\\\/}"
 function prompt_command_func() {
   last_exit_status=$?
+  local t uid
+  t="$(nowMs)"
+  uid="$(id -u)"
 
   # Print the timeline with elapsed duration since the last command.
-  echo -e -n "\033[38;5;244m"
-  local t
-  t="$(nowMs)"
+  timelineColor "$uid"
   timeLine "$preExecTime" "$t"
   fmtTxt reset
   echo
@@ -203,17 +219,17 @@ function prompt_command_func() {
   history -r
 
   # Build powerline segments for remote status, user, and host.
-  local uid user_bg="green"
-  uid="$(id -u)"
+  local user_fg="black" user_bg="green"
   if [[ "$uid" == "0" ]]; then
-    user_bg="red"
+    user_fg="lred"
+    user_bg="black"
   fi
   prompt_powerline=()
   if [[ -n "${SSH_CLIENT:-}" ]]; then
     prompt_powerline+=("white" "blue" " \u260E  ")
   fi
   prompt_powerline+=(
-    "black" "$user_bg" " $(id -nu)"
+    "$user_fg" "$user_bg" " $(id -nu)"
     "black" "yellow" "$(hostname -s) "
   )
 

@@ -80,7 +80,9 @@ done < <(find "$REPO_ROOT" -mindepth 1 -maxdepth 1 -print0)
 # 3. Verify that .chezmoiignore excludes repository-only files from chezmoi.
 managed_list="$(chezmoi managed --source "$OFFLINE_SOURCE" --config "$NO_SUBL_TOML")"
 printf '%s\n' "$managed_list" | grep -qx '.bashrc' || fail "chezmoi must manage .bashrc."
+printf '%s\n' "$managed_list" | grep -qx '.inputrc' || fail "chezmoi must manage .inputrc."
 printf '%s\n' "$managed_list" | grep -qx '.profile' || fail "chezmoi must manage .profile."
+printf '%s\n' "$managed_list" | grep -qx '.screenrc' || fail "chezmoi must manage .screenrc."
 if printf '%s\n' "$managed_list" | grep -Eq '^(README\.md|tests(/|$))'; then
     fail ".chezmoiignore must exclude README.md and tests/."
 fi
@@ -315,7 +317,9 @@ HOME="$E2E_HOME" chezmoi apply \
     --force >/dev/null
 
 [ -f "$E2E_DEST/.bashrc" ] || fail "chezmoi apply must write .bashrc to the destination directory."
+[ -f "$E2E_DEST/.inputrc" ] || fail "chezmoi apply must write .inputrc to the destination directory."
 [ -f "$E2E_DEST/.profile" ] || fail "chezmoi apply must write .profile to the destination directory."
+[ -f "$E2E_DEST/.screenrc" ] || fail "chezmoi apply must write .screenrc to the destination directory."
 [ -L "$E2E_DEST/bin/dest_only_tool" ] || fail "run_after_sync-bin-links must link executables in the destination bin directory."
 if [ "$(readlink -- "$E2E_DEST/bin/dest_only_tool")" != "$E2E_DEST/bin/pkg/dest_only_tool" ]; then
     fail "run_after_sync-bin-links must point the symlink to the destination executable."

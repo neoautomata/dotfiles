@@ -1,0 +1,87 @@
+# Register new windows in the system utmp login database when permitted.
+# Keeps active sessions visible in tools such as who and w.
+deflogin on
+
+# Start each window as a Bash login shell.
+# Loads ~/.profile and ~/.profile.d consistently across Linux and macOS.
+shell -bash
+
+# Enable UTF-8 character encoding by default for new windows.
+# Renders Unicode prompt glyphs and international text without corruption.
+defutf8 on
+
+# Set TERM to screen-256color inside Screen windows.
+# Enables 256-color tools while avoiding missing screen.xterm-256color terminfo entries on remote hosts.
+term screen-256color
+
+# Detach the session automatically when the terminal disconnects.
+# Keeps running processes alive across dropped SSH connections or closed terminals.
+autodetach on
+
+# Store up to 1,000,000 lines of scrollback history per window.
+# Preserves long command output for inspection in copy mode (C-a [).
+defscrollback 1000000
+
+# Enable alternate screen buffer switching for full-screen applications.
+# Restores prior terminal output cleanly after exiting programs such as vim or less.
+altscreen on
+
+# Disable the visual bell flash and message.
+# Prevents full-screen flashing on terminal bell events.
+vbell off
+
+# Suppress the Screen license and version banner at startup.
+# Opens directly to a clean shell prompt.
+startup_message off
+
+# Reserve the bottom terminal line for one persistent status bar.
+# Keeps status information visible without duplicating the bar across split panes.
+hardstatus alwayslastline
+
+# Format the status bar with hostname on the left, centered window list, and date/time on the right.
+# Displays the host, active window, open windows, and HH:MM:SS clock at a glance.
+hardstatus string "%{= dG} %H %{= dd} %= %{= dd}%?%-Lw%? %{= dW} %n%f %t %{= dd} %?%+Lw%? %= %{= dB} %Y-%m-%d %{= dW}%c:%s %{= dd}"
+
+# Set a 1-second non-blocking timeout on attached displays by default.
+# Prevents a stalled terminal connection from hanging active windows.
+defnonblock 1
+
+# Unbind C-a Ctrl-k from kill.
+# Prevents accidental termination of the current window.
+bind ^k
+
+# Unbind C-a k from kill.
+# Removes the lowercase shortcut so killing a window requires Shift (C-a K).
+bind k
+
+# Unbind C-a Ctrl-\ from quit.
+# Prevents accidentally terminating the entire Screen session with a control chord.
+bind ^\
+
+# Bind C-a q to move focus to the previous split region.
+# Replaces unused xon flow-control resume with reverse pane navigation alongside C-a Tab.
+bind q focus up
+
+# Bind C-a \ to quit.
+# Keeps an explicit keybinding to terminate all windows and exit Screen.
+bind \\ quit
+
+# Bind C-a K (uppercase) to kill.
+# Requires Shift before destroying the active window.
+bind K kill
+
+# Bind C-a I to enable utmp login state for the current window.
+# Registers the current window explicitly instead of toggling blindly with C-a L.
+bind I login on
+
+# Bind C-a O to disable utmp login state for the current window.
+# Hides the current window from who and w explicitly.
+bind O login off
+
+# Bind C-a V to open vim in window slot 5 with the title vim.
+# Provides a single shortcut to launch an editor in a predictable window slot.
+bind V screen -t 'vim' 5 vim
+
+# Print a logout-style message containing $LOGNAME on power-detach.
+# Signals clearly on the outer terminal that the Screen session detached.
+pow_detach_msg "Screen session of \$LOGNAME \$:cr:\$:nl:ended."

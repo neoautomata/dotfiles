@@ -1,0 +1,63 @@
+# Load the system Readline file when it exists.
+# Readline skips /etc/inputrc when ~/.inputrc exists, which drops Home, End, Delete, and word-movement bindings.
+$include /etc/inputrc
+
+# Accept 8-bit input bytes without clearing the high bit.
+# Required so Readline receives multi-byte UTF-8 input intact.
+set input-meta on
+
+# Display 8-bit characters directly instead of octal escape codes.
+# Keeps UTF-8 text readable on the command line.
+set output-meta on
+
+# Stop Readline from converting high-bit bytes into Escape-prefixed sequences.
+# Prevents 0xE2 UTF-8 bindings from shadowing Alt+b (backward-word) in non-UTF-8 locales.
+set convert-meta off
+
+# Replace left double curly quote (U+201C) with an ASCII double quote.
+# Prevents shell syntax errors from smart quotes.
+"\xE2\x80\x9C": "\""
+
+# Replace right double curly quote (U+201D) with an ASCII double quote.
+# Prevents shell syntax errors from smart quotes.
+"\xE2\x80\x9D": "\""
+
+# Replace left single curly quote (U+2018) with an ASCII single quote.
+# Prevents shell syntax errors from smart apostrophes and quotes.
+"\xE2\x80\x98": "'"
+
+# Replace right single curly quote (U+2019) with an ASCII single quote.
+# Prevents shell syntax errors from smart apostrophes and quotes.
+"\xE2\x80\x99": "'"
+
+# Replace non-breaking space (U+00A0) with an ASCII space.
+# Prevents hidden argument-splitting errors caused by non-breaking spaces.
+"\xC2\xA0": " "
+
+# Replace Unicode hyphen (U+2010) with an ASCII hyphen-minus.
+# Prevents invalid option flag errors in CLI commands.
+"\xE2\x80\x90": "-"
+
+# Replace non-breaking hyphen (U+2011) with an ASCII hyphen-minus.
+# Prevents invalid option flag errors in CLI commands.
+"\xE2\x80\x91": "-"
+
+# Replace en-dash (U+2013) with a single ASCII hyphen-minus.
+# Converts typographic dashes into valid short CLI flags.
+"\xE2\x80\x93": "-"
+
+# Replace em-dash (U+2014) with two ASCII hyphen-minuses.
+# Restores long CLI flags that editors convert into em-dashes.
+"\xE2\x80\x94": "--"
+
+# Replace Unicode minus sign (U+2212) with an ASCII hyphen-minus.
+# Fixes mathematical minus signs in numeric arguments and flags.
+"\xE2\x88\x92": "-"
+
+# Replace horizontal ellipsis (U+2026) with three ASCII periods.
+# Restores plain ASCII dots when editors convert three periods automatically.
+"\xE2\x80\xA6": "..."
+
+# Revert unsaved edits on recalled history lines when you press Enter.
+# Keeps earlier history entries unchanged unless you execute the edited line.
+set revert-all-at-newline on

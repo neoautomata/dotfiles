@@ -164,7 +164,7 @@ env -i PATH="/usr/bin" bash -i -u -c 'unset HOME; . "$1"' -- "$REPO_ROOT/dot_pro
 out="$(env -i PATH="/usr/bin" bash -u -c 'unset HOME; . "$1"; printf "%s" "$PATH"' -- "$REPO_ROOT/dot_bashrc")"
 assert_eq "$out" "/usr/bin" "dot_bashrc handles unset HOME under set -u"
 
-# 16. Verify prompt username segment uses green background for non-root and red background for root.
+# 16. Verify prompt username segment uses black on green for non-root and light red on black for root.
 out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
   . "$1"
   . "$2"
@@ -183,7 +183,7 @@ out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
   prompt_command_func >/dev/null
   printf "%s|%s|%s|%s" "${prompt_powerline[0]}" "${prompt_powerline[1]}" "${prompt_powerline[2]}" "$PS1"
 ' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
-assert_eq "$out" "black|red| root|# " "root prompt uses black on red for username"
+assert_eq "$out" "lred|black| root|# " "root prompt uses light red on black for username"
 
 out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 SSH_CLIENT="127.0.0.1 12345 22" bash -c '
   . "$1"
@@ -193,7 +193,7 @@ out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 SSH_CLIENT="127.0.0
   prompt_command_func >/dev/null
   printf "%s|%s|%s|%s|%s|%s" "${prompt_powerline[0]}" "${prompt_powerline[1]}" "${prompt_powerline[3]}" "${prompt_powerline[4]}" "${prompt_powerline[5]}" "$PS1"
 ' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
-assert_eq "$out" "white|blue|black|red| root|# " "root SSH prompt keeps blue SSH segment and red username segment"
+assert_eq "$out" "white|blue|lred|black| root|# " "root SSH prompt keeps blue SSH segment and light red on black username segment"
 
 out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
   . "$1"
@@ -204,5 +204,52 @@ out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
   printf "%s|%s|%s" "${prompt_powerline[0]}" "${prompt_powerline[1]}" "$PS1"
 ' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
 assert_eq "$out" "black|green|\$ " "empty UID does not trigger root prompt styling"
+
+# 17. Verify timeline bar uses grey (244) for non-root and muted rose (131) for root.
+out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
+  . "$1"
+  . "$2"
+  trap - DEBUG
+  id() { [ "$1" = "-u" ] && printf "1000\n" || printf "alice\n"; }
+  pre_out="$(preexec)"
+  prompt_out="$(prompt_command_func)"
+  printf "%s|%s|%s" "$(timelineColor 1000)" "${pre_out:0:11}" "${prompt_out:0:11}"
+' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
+assert_eq "$out" $'\033[38;5;244m|\033[38;5;244m|\033[38;5;244m' "non-root timeline uses grey 244 in preexec and prompt"
+
+out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
+  . "$1"
+  . "$2"
+  trap - DEBUG
+  id() { [ "$1" = "-u" ] && printf "0\n" || printf "root\n"; }
+  pre_out="$(preexec)"
+  prompt_out="$(prompt_command_func)"
+  printf "%s|%s|%s" "$(timelineColor 0)" "${pre_out:0:11}" "${prompt_out:0:11}"
+' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
+assert_eq "$out" $'\033[38;5;131m|\033[38;5;131m|\033[38;5;131m' "root timeline uses muted rose 131 in preexec and prompt"
+
+out="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" COLUMNS=80 bash -c '
+  . "$1"
+  . "$2"
+  trap - DEBUG
+  id() { return 1; }
+  printf "%s|%s" "$(timelineColor "")" "$(timelineColor)"
+' -- "$REPO_ROOT/dot_profile.d/00-colors.sh" "$REPO_ROOT/dot_profile.d/15-prompt.sh")"
+assert_eq "$out" $'\033[38;5;244m|\033[38;5;244m' "empty UID keeps grey 244 timeline color"
+
+# 18. Verify dot_inputrc loads cleanly in Readline under C locale without shadowing Meta keys.
+inputrc_vars="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" LC_ALL=C bash -i -c 'bind -f "$1"; bind -V' -- "$REPO_ROOT/dot_inputrc" 2>/dev/null)"
+printf '%s\n' "$inputrc_vars" | grep -qx "convert-meta is set to \`off'" || fail "dot_inputrc must set convert-meta off."
+printf '%s\n' "$inputrc_vars" | grep -qx "input-meta is set to \`on'" || fail "dot_inputrc must set input-meta on."
+printf '%s\n' "$inputrc_vars" | grep -qx "output-meta is set to \`on'" || fail "dot_inputrc must set output-meta on."
+printf '%s\n' "$inputrc_vars" | grep -qx "revert-all-at-newline is set to \`on'" || fail "dot_inputrc must set revert-all-at-newline on."
+
+inputrc_macros="$(env -i HOME="$HOME_1" PATH="/usr/bin:/bin" LC_ALL=C bash -i -c 'bind -f "$1"; bind -s' -- "$REPO_ROOT/dot_inputrc" 2>/dev/null)"
+printf '%s\n' "$inputrc_macros" | grep -Fqx '"\342\200\234": "\""' || fail "dot_inputrc must map left double curly quote to ASCII double quote."
+printf '%s\n' "$inputrc_macros" | grep -Fqx '"\342\210\222": "-"' || fail "dot_inputrc must map Unicode minus sign to ASCII hyphen."
+printf '%s\n' "$inputrc_macros" | grep -Fqx '"\302\240": " "' || fail "dot_inputrc must map non-breaking space to ASCII space."
+if printf '%s\n' "$inputrc_macros" | grep -q '^"\\eb'; then
+    fail "dot_inputrc must not shadow Alt+b (\\eb) under C locale."
+fi
 
 printf 'All shell initialization tests passed.\n'

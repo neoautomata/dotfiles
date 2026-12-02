@@ -25,7 +25,9 @@ flowchart LR
 | `.chezmoiexternal.toml.tmpl` | `~/bin/*` | Downloads external archives and binaries. |
 | `.chezmoiignore` | Excluded | Keeps `README.md`, `LICENSE`, and `tests/` out of `$HOME`. |
 | `dot_bashrc` | `~/.bashrc` | Loads `~/.profile` when `~/.profile` is readable. |
+| `dot_inputrc` | `~/.inputrc` | Normalizes curly quotes, dashes, spaces, and ellipses in Readline and reverts unsaved history edits on Enter. |
 | `dot_profile` | `~/.profile` | Adds `~/bin` to `PATH`, defines a `realpath` fallback, and loads `~/.profile.d/*.sh`. |
+| `dot_screenrc` | `~/.screenrc` | Configures GNU Screen scrollback, UTF-8, 256-color terminal, status bar, and keybindings. |
 | `run_after_sync-bin-links.sh.tmpl` | Run on apply | Links direct subdirectory executables into `~/bin` and removes broken symlinks. |
 | `tests/` | Excluded | Runs static checks, shell tests, symlink tests, and template tests. |
 
