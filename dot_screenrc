@@ -38,9 +38,9 @@ startup_message off
 # Keeps status information visible without duplicating the bar across split panes.
 hardstatus alwayslastline
 
-# Format the status bar with hostname on the left, centered window list, and date/time on the right.
-# Displays the host, active window, open windows, and HH:MM:SS clock at a glance.
-hardstatus string "%{= dG} %H %{= dd} %= %{= dd}%?%-Lw%? %{= dW} %n%f %t %{= dd} %?%+Lw%? %= %{= dB} %Y-%m-%d %{= dW}%c:%s %{= dd}"
+# Format the status bar on a black background with green brackets, red-parenthesized active window, and date/time.
+# Makes the active window stand out clearly while showing the hostname, open windows, and HH:MM:SS clock.
+hardstatus string '%{= kG}[ %{G}%H %{g}][%= %{= kw}%?%-Lw%?%{r}(%{W}%n*%f %t%?(%u)%?%{r})%{w}%?%+Lw%?%?%= %{g}][%{B} %Y-%m-%d %{W}%c:%s %{g}]'
 
 # Set a 1-second non-blocking timeout on attached displays by default.
 # Prevents a stalled terminal connection from hanging active windows.
