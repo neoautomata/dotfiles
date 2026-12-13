@@ -189,6 +189,8 @@ preexec_invoke_exec() {
   [[ "${inPreExec:-0}" -eq 1 ]] && return
   inPreExec=1 # Reset by prompt_command_func.
 
+  # Persist the command to HISTFILE before it runs.
+  history -a
   preexec
   winTitle
   preExecTime="$(nowMs)"
@@ -213,7 +215,7 @@ function prompt_command_func() {
   fmtTxt reset
   echo
 
-  # Sync history across terminals via a shared history file.
+  # Flush any remaining entries and reload shared history across terminals.
   history -a
   history -c
   history -r

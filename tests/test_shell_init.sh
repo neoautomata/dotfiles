@@ -252,4 +252,73 @@ if printf '%s\n' "$inputrc_macros" | grep -q '^"\\eb'; then
     fail "dot_inputrc must not shadow Alt+b (\\eb) under C locale."
 fi
 
+# 19. Verify interactive commands persist to HISTFILE before execution without duplication.
+if command -v python3 >/dev/null 2>&1; then
+    HIST_HOME="$TMP_ROOT/hist_home"
+    mkdir -p "$HIST_HOME"
+    HIST_DURING="$TMP_ROOT/hist_during.txt"
+    HIST_FILE="$HIST_HOME/.hist.d/testhost"
+    python3 - "$REPO_ROOT" "$HIST_HOME" "$HIST_DURING" <<'PYEOF'
+import os, pty, select, subprocess, sys, time
+
+repo_root, hist_home, hist_during = sys.argv[1:4]
+rcfile = os.path.join(hist_home, "rc.bash")
+with open(rcfile, "w", encoding="utf-8") as f:
+    f.write(f'''
+export HOSTNAME=testhost
+export COLUMNS=80
+. "{repo_root}/dot_profile.d/00-colors.sh"
+. "{repo_root}/dot_profile.d/15-prompt.sh"
+. "{repo_root}/dot_profile.d/20-history.sh"
+''')
+
+master, slave = pty.openpty()
+proc = subprocess.Popen(
+    ["bash", "--rcfile", rcfile, "-i"],
+    stdin=slave,
+    stdout=slave,
+    stderr=slave,
+    env={"HOME": hist_home, "PATH": "/usr/bin:/bin", "TERM": "dumb"},
+    close_fds=True,
+)
+os.close(slave)
+
+def read_until(marker: bytes, timeout: float = 5.0) -> bytes:
+    buf = b""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        r, _, _ = select.select([master], [], [], 0.1)
+        if r:
+            chunk = os.read(master, 4096)
+            if not chunk:
+                break
+            buf += chunk
+            if marker in buf:
+                return buf
+    raise TimeoutError(f"Timed out waiting for {marker!r}; got {buf!r}")
+
+try:
+    read_until(b"$ ")
+    cmd = f'cat "$HISTFILE" > "{hist_during}"; printf "MARK1\\n"\n'
+    os.write(master, cmd.encode("utf-8"))
+    read_until(b"MARK1")
+    read_until(b"$ ")
+
+    os.write(master, b' printf "SPACE_ONLY\\n"\n')
+    read_until(b"SPACE_ONLY")
+    read_until(b"$ ")
+
+    os.write(master, b'exit\n')
+    proc.wait(timeout=5)
+finally:
+    os.close(master)
+PYEOF
+    grep -Fq 'cat "$HISTFILE" >' "$HIST_DURING" || fail "Command must be persisted in HISTFILE before execution finishes."
+    match_count="$(grep -Fc 'cat "$HISTFILE" >' "$HIST_FILE")"
+    assert_eq "$match_count" "1" "preexec history persistence must not duplicate entries in HISTFILE"
+    if grep -Fq 'SPACE_ONLY' "$HIST_FILE"; then
+        fail "Leading-space command must remain excluded from HISTFILE."
+    fi
+fi
+
 printf 'All shell initialization tests passed.\n'
